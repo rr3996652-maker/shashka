@@ -1,39 +1,65 @@
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const rooms=new Map(), rnd=()=>crypto.randomBytes(6).toString('hex');
-http.createServer((req,res)=>{
-  const send=(code,o)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
-  const u=new URL(req.url,'http://x');
-  if(req.method==='GET'&&u.pathname==='/api'){
-    const r=rooms.get(u.searchParams.get('id'));
-    if(!r)return send(404,{});
-    r.t=Date.now();return send(200,{joined:r.keys.length>1,moves:r.moves});
-  }
-  if(req.method==='POST'){
-    let s='';
-    req.on('data',d=>{s+=d;if(s.length>2000)req.destroy()});
-    req.on('end',()=>{
-      let q;try{q=JSON.parse(s)||{}}catch{return send(400,{})}
-      if(u.pathname==='/create'){
-        if(rooms.size>=5000)return send(503,{});
-        const id=rnd(),key=rnd();rooms.set(id,{keys:[key],moves:[],t:Date.now()});return send(200,{id,key});
+const express = require("express");
+const http = require("http");
+const WebSocket = require("ws");
+
+const app = express();
+const server = http.createServer(app);
+const wss = new WebSocket.Server({ server });
+
+app.get("/", (req, res) => {
+  res.send("Shashka Multiplayer Server ishlamoqda!");
+});
+
+const rooms = new Map();
+
+function generateRoomCode() {
+  return Math.random().toString(36).substring(2, 7).toUpperCase();
+}
+
+wss.on("connection", (ws) => {
+  ws.on("message", (raw) => {
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    if (data.type === "create") {
+      const code = generateRoomCode();
+      rooms.set(code, [ws]);
+      ws.roomCode = code;
+      ws.send(JSON.stringify({ type: "created", room: code }));
+    } else if (data.type === "join") {
+      const code = (data.room || "").toUpperCase();
+      const players = rooms.get(code);
+      if (players && players.length === 1) {
+        players.push(ws);
+        ws.roomCode = code;
+        players[0].send(JSON.stringify({ type: "joined", room: code, color: "white" }));
+        players[1].send(JSON.stringify({ type: "joined", room: code, color: "black" }));
+      } else {
+        ws.send(JSON.stringify({ type: "error", message: "Xona topilmadi yoki to'lgan" }));
       }
-      const r=rooms.get(q.id);if(!r)return send(404,{});
-      if(u.pathname==='/join'){
-        if(r.keys.length>1)return send(409,{});
-        const key=rnd();r.keys.push(key);return send(200,{id:q.id,key});
+    } else if (data.type === "move") {
+      const players = rooms.get(data.room);
+      if (!players) return;
+      for (const client of players) {
+        if (client !== ws && client.readyState === WebSocket.OPEN) {
+          client.send(JSON.stringify({ type: "move", move: data.move }));
+        }
       }
-      if(u.pathname==='/move'){
-        const p=r.keys.indexOf(q.key);
-        if(p<0||q.n!==r.moves.length||r.keys.length<2||!q.m)return send(409,{});
-        const last=r.moves.at(-1);
-        if(p!==(last?1-last.p:0))return send(409,{});
-        r.moves.push({p,from:q.m.from,path:q.m.path});r.t=Date.now();return send(200,{});
-      }
-      send(404,{});
-    });
-    return;
-  }
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-  fs.createReadStream(path.join(__dirname,'index.html')).pipe(res);
-}).listen(process.env.PORT||3000);
-setInterval(()=>{for(const[id,r]of rooms)if(Date.now()-r.t>36e5)rooms.delete(id)},6e5);
+    }
+  });
+
+  ws.on("close", () => {
+    if (ws.roomCode && rooms.has(ws.roomCode)) {
+      rooms.delete(ws.roomCode);
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(`Shashka server ${PORT}-portda ishga tushdi`);
+});

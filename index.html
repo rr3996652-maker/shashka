@@ -1,192 +1,557 @@
-<!doctype html>
-<html lang="uz"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Shashka</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<style>
-body{margin:0;background:#17392f;color:#f3ecd9;font:16px system-ui,sans-serif;text-align:center;padding:12px}
-h1{font:700 26px Georgia,serif;margin:4px}
-#st{min-height:24px;margin:8px}
-#bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,440px);margin:auto;border:6px solid #7a4a24;border-radius:6px}
-.c{aspect-ratio:1;border:0;padding:0;background:#ead9b0;position:relative}
-.d{background:#8a5a32}.s{background:#c9a227}
-.t::after{content:"";position:absolute;inset:38%;border-radius:50%;background:#7fe0a0}
-.p{position:absolute;inset:11%;border-radius:50%;background:#f8f4e8;box-shadow:0 3px 0 #a89f88;color:#c9a227;font:22px/1.5 serif}
-.b{background:#22201e;box-shadow:0 3px 0 #000}
-button.m{font:inherit;padding:11px 14px;margin:8px 3px 0;border:0;border-radius:8px;background:#f3ecd9;color:#17392f}
-button:disabled{opacity:.4}
-</style></head><body>
-<h1>Shashka</h1><div id="st"></div><div id="bd"></div>
-<button class="m" id="bot">Bot bilan</button><button class="m" id="two">Ikki kishi</button><button class="m" id="net">Do‘st bilan onlayn</button><button class="m" id="inv" hidden>Havolani yuborish</button><button class="m" id="undo">📺 Yurishni qaytarish</button>
-<script>
-// AdsGram kabinetidan olingan ID'larni yozing
-const REWARD_ID='';        // Reward bloki, masalan '12345'
-const INTER_ID='';         // Interstitial bloki, masalan 'int-12345'
-
-// BotFather'dagi mini app havolasi
-const BOT_LINK='https://t.me/BOT_NOMI/APP_NOMI';
-let online=null;
-
-const D=[[-1,-1],[-1,1],[1,-1],[1,1]], $=id=>document.getElementById(id);
-const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand()}
-let b,turn,vsBot=true,path=[],moves,prev,over,quiet,adBusy=false,game=0;
-const at=(r,c)=>r>=0&&r<8&&c>=0&&c<8?r*8+c:-1;
-
-function captures(b,p,king,side,dead){
-  const out=[],r=p>>3,c=p&7;
-  for(const[dr,dc]of D){
-    let i=1;
-    if(king)while(at(r+dr*i,c+dc*i)>=0&&!b[at(r+dr*i,c+dc*i)])i++;
-    const e=at(r+dr*i,c+dc*i);
-    if(e<0||b[e]*side>=0||dead.includes(e))continue;
-    const lands=[];
-    for(let j=i+1;;j++){const q=at(r+dr*j,c+dc*j);if(q<0||b[q])break;
-      const k=king||(q>>3)===(side>0?0:7);
-      lands.push({q,k,next:captures(b,q,k,side,[...dead,e])});if(!king)break}
-    const must=lands.some(l=>l.next.length);
-    for(const l of lands){
-      if(!l.next.length){if(!must)out.push({path:[l.q],cap:[e],king:l.k})}
-      else for(const n of l.next)out.push({path:[l.q,...n.path],cap:[e,...n.cap],king:n.king})
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shashka</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- AdsGram SDK -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
-  }
-  return out;
-}
-function legal(b,side){
-  const cap=[],plain=[];
-  for(let p=0;p<64;p++){
-    const v=b[p];if(v*side<=0)continue;
-    const king=Math.abs(v)===2,r=p>>3,c=p&7;
-    b[p]=0;
-    for(const m of captures(b,p,king,side,[]))cap.push({...m,from:p});
-    b[p]=v;
-    for(const[dr,dc]of D){
-      if(!king&&dr!==-side)continue;
-      for(let i=1;;i++){const q=at(r+dr*i,c+dc*i);if(q<0||b[q])break;
-        plain.push({from:p,path:[q],cap:[],king:king||(q>>3)===(side>0?0:7)});if(!king)break}
+
+    body {
+      background-color: #163a28;
+      color: #f5f2eb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 12px;
     }
-  }
-  return cap.length?cap:plain;
-}
-function apply(b,m){
-  const n=b.slice(),s=Math.sign(n[m.from]);
-  n[m.from]=0;m.cap.forEach(x=>n[x]=0);n[m.path.at(-1)]=s*(m.king?2:1);return n;
-}
-const score=b=>b.reduce((s,v)=>s+(Math.abs(v)===2?3*Math.sign(v):v),0);
-function search(b,side,d,a,z){
-  const ms=legal(b,side);
-  if(!ms.length)return -1000-d;
-  if(!d)return score(b)*side;
-  for(const m of ms){a=Math.max(a,-search(apply(b,m),-side,d-1,-z,-a));if(a>=z)break}
-  return a;
-}
-function start(bot){
-  vsBot=bot;game++;online=null;
-  b=Array.from({length:64},(_,p)=>((p>>3)+(p&7))%2?(p<24?-1:p>39?1:0):0);
-  turn=1;path=[];prev=null;over=false;quiet=0;moves=legal(b,1);draw();
-}
-function make(m){
-  if(online){if(turn===online.side)send(online,online.n,m);online.n++}
-  quiet=!m.cap.length&&Math.abs(b[m.from])===2?quiet+1:0;
-  b=apply(b,m);turn=-turn;path=[];moves=legal(b,turn);
-  if(!moves.length||quiet>=30)over=true;
-  draw();
-  if(!over&&vsBot&&turn<0){const g=game;setTimeout(()=>{if(g!==game)return;
-    let best,top=-1e9;
-    for(const x of [...moves].sort(()=>Math.random()-.5)){const v=-search(apply(b,x),1,4,-1e9,-top);if(v>top){top=v;best=x}}
-    make(best)},400)}
-}
-function click(p){
-  if(over||adBusy||(vsBot&&turn<0))return;
-  if(online&&(!online.joined||turn!==online.side))return;
-  const n=path.length-1;
-  const fit=n<0?[]:moves.filter(m=>m.from===path[0]&&path.slice(1).every((x,i)=>m.path[i]===x)&&m.path[n]===p);
-  if(fit.length){
-    path.push(p);
-    const done=fit.find(m=>m.path.length===path.length-1);
-    if(done){if(vsBot)prev={b:b.slice(),quiet};return make(done)}
-  }else if(path.length<2)path=moves.some(m=>m.from===p)?[p]:[];
-  draw();
-}
-function draw(){
-  const n=path.length-1;
-  const targets=moves.filter(m=>m.from===path[0]&&path.slice(1).every((x,i)=>m.path[i]===x)).map(m=>m.path[n]);
-  const order=[...b.keys()];if(online&&online.side<0)order.reverse();
-  $('bd').replaceChildren(...order.map(p=>{
-    const v=b[p];
-    const e=document.createElement('button');
-    e.className='c'+(((p>>3)+(p&7))%2?' d':'')+(path.includes(p)?' s':'')+(targets.includes(p)?' t':'');
-    if(v){const s=document.createElement('span');s.className='p'+(v<0?' b':'');s.textContent=Math.abs(v)===2?'♛':'';e.append(s)}
-    e.onclick=()=>click(p);return e}));
-  $('st').textContent=over?(quiet>=30?'Durang':(turn>0?'Qoralar':'Oqlar')+' yutdi!'):(turn>0?'Oqlar':'Qoralar')+' yuradi'+(moves[0].cap.length?' — urish majburiy':'');
-  if(online){const me=online.side>0?'Siz oqlar':'Siz qoralar';
-    $('st').textContent=!online.joined?'Do‘stingiz kutilmoqda…':me+'. '+$('st').textContent}
-  $('inv').hidden=!online||online.joined;
-  $('undo').hidden=!vsBot;
-  $('undo').disabled=!prev||!REWARD_ID||adBusy||(turn<0&&!over);
-}
-async function showAd(id){
-  if(!id||!window.Adsgram)return false;
-  adBusy=true;
-  try{await window.Adsgram.init({blockId:id}).show();return true}
-  catch{return false}
-  finally{adBusy=false}
-}
-async function newGame(bot){
-  if(adBusy)return;
-  if(over)await showAd(INTER_ID); // reklama faqat o‘yinlar orasida
-  start(bot);
-}
-async function api(url,body){
-  const r=await fetch(url,body&&{method:'POST',body:JSON.stringify(body)});
-  if(!r.ok)throw r.status;return r.json();
-}
-async function send(o,n,m){
-  while(online===o){
-    try{return await api('/move',{id:o.id,key:o.key,n,m:{from:m.from,path:m.path}})}
-    catch(e){if(e===404||e===409)return;await new Promise(f=>setTimeout(f,1500))}
-  }
-}
-async function poll(o){
-  if(online!==o)return;
-  try{
-    const d=await api('/api?id='+o.id);
-    if(online!==o)return;
-    if(d.joined&&!o.joined){o.joined=true;draw()}
-    while(d.moves[o.n]&&turn!==o.side){
-      const x=d.moves[o.n],m=moves.find(m=>m.from===x.from&&String(m.path)===String(x.path));
-      if(!m)break;make(m);
+
+    h1 {
+      font-family: Georgia, serif;
+      font-size: 28px;
+      margin-bottom: 4px;
+      letter-spacing: 0.5px;
     }
-  }catch(e){if(e===404){$('st').textContent='O‘yin topilmadi. Yangisini boshlang.';return}}
-  if(!over)setTimeout(()=>poll(o),1500);
-}
-async function goOnline(room){
-  if(adBusy)return;
-  if(over)await showAd(INTER_ID);
-  try{
-    const d=await api(room?'/join':'/create',{id:room});
-    start(false);
-    online={id:d.id,key:d.key,side:room?-1:1,joined:!!room,n:0};
-    draw();poll(online);
-    if(!room)invite();
-  }catch(e){$('st').textContent=e===409?'Bu o‘yinda ikki kishi bor.':e===404?'O‘yin topilmadi.':'Aloqa yo‘q. Qayta urinib ko‘ring.'}
-}
-function invite(){
-  const link=BOT_LINK+'?startapp='+online.id;
-  const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Shashka o‘ynaymizmi?');
-  if(tg&&tg.initData)tg.openTelegramLink(url);else prompt('Havola:',location.origin+'/?room='+online.id);
-}
-$('net').onclick=()=>goOnline();
-$('inv').onclick=invite;
-$('bot').onclick=()=>newGame(true);
-$('two').onclick=()=>newGame(false);
-$('undo').onclick=async()=>{
-  const snap=prev;if(!snap||adBusy)return;
-  const g=game,ok=await showAd(REWARD_ID);
-  if(ok&&g===game){game++;b=snap.b;quiet=snap.quiet;turn=1;path=[];prev=null;over=false;moves=legal(b,1)}
-  draw();
-};
-start(true);
-const room=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('room');
-if(room)goOnline(room);
-</script></body></html>
+
+    #status {
+      font-size: 16px;
+      margin-bottom: 12px;
+      color: #e6dfd1;
+      min-height: 22px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: min(92vw, 400px);
+      height: min(92vw, 400px);
+      border: 6px solid #7c4722;
+      border-radius: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+    }
+
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .cell.light {
+      background-color: #f0d9b5;
+    }
+
+    .cell.dark {
+      background-color: #b58863;
+    }
+
+    .cell.selected {
+      background-color: #6ea852 !important;
+    }
+
+    .cell.valid-move::after {
+      content: "";
+      width: 28%;
+      height: 28%;
+      background-color: rgba(34, 139, 34, 0.75);
+      border-radius: 50%;
+    }
+
+    .piece {
+      width: 76%;
+      height: 76%;
+      border-radius: 50%;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
+    }
+
+    .piece.white {
+      background: radial-gradient(circle at 35% 35%, #ffffff, #dcd6c8);
+      border: 2px solid #b8b0a0;
+    }
+
+    .piece.black {
+      background: radial-gradient(circle at 35% 35%, #3a3a3a, #141414);
+      border: 2px solid #000000;
+    }
+
+    .piece.king::after {
+      content: "♛";
+      font-size: 18px;
+      color: #d4af37;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      max-width: 420px;
+    }
+
+    button {
+      background-color: #f3efe6;
+      color: #1f2922;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button.active-mode {
+      background-color: #d4af37;
+      color: #14261c;
+    }
+
+    button.undo-btn {
+      background-color: #4f6d5d;
+      color: #f5f2eb;
+    }
+
+    #online-panel {
+      display: none;
+      margin-top: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 10px 12px;
+      border-radius: 8px;
+      text-align: center;
+      width: min(92vw, 400px);
+      font-size: 13px;
+    }
+
+    #online-panel input {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: none;
+      width: 120px;
+      text-transform: uppercase;
+      font-weight: bold;
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Shashka</h1>
+  <div id="status">Oqlar yuradi</div>
+
+  <div id="board"></div>
+
+  <div class="controls">
+    <button id="btn-bot" class="active-mode">📺 Bot bilan</button>
+    <button id="btn-local">Ikki kishi</button>
+    <button id="btn-online">Do'st bilan onlayn</button>
+    <button id="btn-undo" class="undo-btn">Yurishni qaytarish</button>
+  </div>
+
+  <div id="online-panel">
+    <div id="room-info" style="margin-bottom: 8px;">Xona kodi: <strong id="room-code">---</strong></div>
+    <div>
+      <input type="text" id="join-input" placeholder="Xona kodi" maxlength="6" />
+      <button id="btn-join" style="padding: 6px 10px; font-size: 13px;">Kirish</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. Telegram WebApp sozlamalari
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    // 2. AdsGram sozlamalari ("YOUR_BLOCK_ID" o'rniga o'z Block ID raqamingizni yozing)
+    const ADSGRAM_BLOCK_ID = "YOUR_BLOCK_ID";
+    const AdController = (window.Adsgram && ADSGRAM_BLOCK_ID !== "YOUR_BLOCK_ID")
+      ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID })
+      : null;
+
+    // 3. Onlayn multiplayer server manzili (Render/Railway deploy qilingach shu yerga yozing)
+    const WS_SERVER_URL = "wss://YOUR-SERVER-URL.onrender.com";
+
+    // O'yin holati
+    let board = [];
+    let turn = "white"; // "white" | "black"
+    let selected = null;
+    let validMoves = [];
+    let history = [];
+    let gameMode = "bot"; // "bot" | "local" | "online"
+    let playerColor = "white";
+    let socket = null;
+    let currentRoom = null;
+
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const onlinePanel = document.getElementById("online-panel");
+
+    function initBoard() {
+      board = Array.from({ length: 8 }, () => Array(8).fill(null));
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) {
+            if (r < 3) board[r][c] = { color: "black", king: false };
+            else if (r > 4) board[r][c] = { color: "white", king: false };
+          }
+        }
+      }
+      turn = "white";
+      selected = null;
+      validMoves = [];
+      history = [];
+      updateStatus();
+      renderBoard();
+    }
+
+    function updateStatus(customText) {
+      if (customText) {
+        statusEl.textContent = customText;
+        return;
+      }
+      statusEl.textContent = turn === "white" ? "Oqlar yuradi" : "Qoralar yuradi";
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => row.map(cell => (cell ? { ...cell } : null)));
+    }
+
+    function getPieceMoves(b, r, c) {
+      const piece = b[r][c];
+      if (!piece) return [];
+      const captures = [];
+      const normals = [];
+      const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+      for (const [dr, dc] of dirs) {
+        if (!piece.king) {
+          // Oddiy yurish faqat oldinga
+          const forwardDir = piece.color === "white" ? -1 : 1;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (dr === forwardDir && inBounds(nr, nc) && !b[nr][nc]) {
+            normals.push({ from: [r, c], to: [nr, nc], captured: null });
+          }
+          // Urish barcha 4 tomonga
+          const jr = r + dr * 2;
+          const jc = c + dc * 2;
+          if (
+            inBounds(jr, jc) &&
+            b[nr]?.[nc] &&
+            b[nr][nc].color !== piece.color &&
+            !b[jr][jc]
+          ) {
+            captures.push({ from: [r, c], to: [jr, jc], captured: [nr, nc] });
+          }
+        } else {
+          // Damka yurishi va urishi
+          let step = 1;
+          let enemy = null;
+          while (true) {
+            const nr = r + dr * step;
+            const nc = c + dc * step;
+            if (!inBounds(nr, nc)) break;
+            const target = b[nr][nc];
+            if (!target) {
+              if (!enemy) {
+                normals.push({ from: [r, c], to: [nr, nc], captured: null });
+              } else {
+                captures.push({ from: [r, c], to: [nr, nc], captured: enemy });
+              }
+            } else if (target.color === piece.color) {
+              break;
+            } else {
+              if (enemy) break;
+              enemy = [nr, nc];
+            }
+            step++;
+          }
+        }
+      }
+      return captures.length > 0 ? captures : normals;
+    }
+
+    function getAllMovesForColor(b, color) {
+      let allCaptures = [];
+      let allNormals = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (b[r][c]?.color === color) {
+            const moves = getPieceMoves(b, r, c);
+            for (const m of moves) {
+              if (m.captured) allCaptures.push(m);
+              else allNormals.push(m);
+            }
+          }
+        }
+      }
+      return allCaptures.length > 0 ? allCaptures : allNormals;
+    }
+
+    function inBounds(r, c) {
+      return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
+
+          if (selected && selected[0] === r && selected[1] === c) {
+            cell.classList.add("selected");
+          }
+
+          const moveOption = validMoves.find(m => m.to[0] === r && m.to[1] === c);
+          if (moveOption) {
+            cell.classList.add("valid-move");
+          }
+
+          const piece = board[r][c];
+          if (piece) {
+            const pEl = document.createElement("div");
+            pEl.className = `piece ${piece.color}` + (piece.king ? " king" : "");
+            cell.appendChild(pEl);
+          }
+
+          cell.addEventListener("click", () => onCellClick(r, c));
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function onCellClick(r, c) {
+      if (gameMode === "bot" && turn !== "white") return;
+      if (gameMode === "online" && turn !== playerColor) return;
+
+      const move = validMoves.find(m => m.to[0] === r && m.to[1] === c);
+      if (move) {
+        executeMove(move, true);
+        return;
+      }
+
+      const piece = board[r][c];
+      if (piece && piece.color === turn) {
+        const allAllowed = getAllMovesForColor(board, turn);
+        const pieceAllowed = allAllowed.filter(m => m.from[0] === r && m.from[1] === c);
+        selected = [r, c];
+        validMoves = pieceAllowed;
+        renderBoard();
+      }
+    }
+
+    function executeMove(move, emitOnline = false) {
+      history.push({ board: cloneBoard(board), turn });
+
+      const [fr, fc] = move.from;
+      const [tr, tc] = move.to;
+      const piece = board[fr][fc];
+      board[tr][tc] = piece;
+      board[fr][fc] = null;
+
+      if (move.captured) {
+        const [cr, cc] = move.captured;
+        board[cr][cc] = null;
+      }
+
+      // Damkaga chiqish
+      if (piece.color === "white" && tr === 0) piece.king = true;
+      if (piece.color === "black" && tr === 7) piece.king = true;
+
+      // Ketma-ket urish bormi?
+      if (move.captured) {
+        const nextCaptures = getPieceMoves(board, tr, tc).filter(m => m.captured);
+        if (nextCaptures.length > 0) {
+          selected = [tr, tc];
+          validMoves = nextCaptures;
+          renderBoard();
+          if (emitOnline && socket?.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: "move", room: currentRoom, move }));
+          }
+          if (gameMode === "bot" && turn === "black") {
+            setTimeout(() => executeMove(nextCaptures[0], false), 350);
+          }
+          return;
+        }
+      }
+
+      selected = null;
+      validMoves = [];
+      turn = turn === "white" ? "black" : "white";
+      renderBoard();
+
+      if (emitOnline && socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "move", room: currentRoom, move }));
+      }
+
+      const nextMoves = getAllMovesForColor(board, turn);
+      if (nextMoves.length === 0) {
+        updateStatus(turn === "white" ? "Qoralar g'alaba qozondi!" : "Oqlar g'alaba qozondi!");
+        return;
+      }
+
+      updateStatus();
+
+      if (gameMode === "bot" && turn === "black") {
+        setTimeout(makeBotMove, 400);
+      }
+    }
+
+    function makeBotMove() {
+      const moves = getAllMovesForColor(board, "black");
+      if (moves.length === 0) return;
+      const chosen = moves[Math.floor(Math.random() * moves.length)];
+      executeMove(chosen, false);
+    }
+
+    // Yurishni qaytarish (reklamasiz)
+    function undoMove() {
+      if (history.length === 0) return;
+      if (gameMode === "online") return;
+
+      if (gameMode === "bot" && history.length >= 2) {
+        history.pop();
+        const prev = history.pop();
+        board = prev.board;
+        turn = prev.turn;
+      } else {
+        const prev = history.pop();
+        board = prev.board;
+        turn = prev.turn;
+      }
+      selected = null;
+      validMoves = [];
+      updateStatus();
+      renderBoard();
+    }
+
+    // AdsGram reklama ko'rsatib keyin "Bot bilan" o'yinni boshlash
+    async function startBotGameWithAd() {
+      setActiveButton("btn-bot");
+      onlinePanel.style.display = "none";
+
+      if (AdController) {
+        try {
+          await AdController.show();
+        } catch (err) {
+          console.warn("AdsGram:", err);
+        }
+      }
+
+      gameMode = "bot";
+      playerColor = "white";
+      initBoard();
+    }
+
+    function startLocalGame() {
+      setActiveButton("btn-local");
+      onlinePanel.style.display = "none";
+      gameMode = "local";
+      initBoard();
+    }
+
+    function startOnlineMode() {
+      setActiveButton("btn-online");
+      onlinePanel.style.display = "block";
+      gameMode = "online";
+      initBoard();
+      connectOnlineServer();
+    }
+
+    function connectOnlineServer() {
+      if (WS_SERVER_URL.includes("YOUR-SERVER-URL")) {
+        updateStatus("Server manzili ulanmagan (server.js)");
+        return;
+      }
+      if (socket) socket.close();
+      socket = new WebSocket(WS_SERVER_URL);
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: "create" }));
+      };
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "created") {
+          currentRoom = data.room;
+          playerColor = "white";
+          document.getElementById("room-code").textContent = currentRoom;
+          updateStatus("Do'stingiz kutilmoqda...");
+        } else if (data.type === "joined") {
+          currentRoom = data.room;
+          playerColor = data.color;
+          document.getElementById("room-code").textContent = currentRoom;
+          initBoard();
+          updateStatus(playerColor === "white" ? "Siz Oqsiz — yuring" : "Siz Qorasiz — kuting");
+        } else if (data.type === "move") {
+          executeMove(data.move, false);
+        }
+      };
+
+      socket.onerror = () => {
+        updateStatus("Onlayn serverga ulanib bo'lmadi");
+      };
+    }
+
+    function setActiveButton(id) {
+      document.querySelectorAll(".controls button").forEach(btn => {
+        if (!btn.classList.contains("undo-btn")) {
+          btn.classList.remove("active-mode");
+        }
+      });
+      document.getElementById(id).classList.add("active-mode");
+    }
+
+    document.getElementById("btn-bot").addEventListener("click", startBotGameWithAd);
+    document.getElementById("btn-local").addEventListener("click", startLocalGame);
+    document.getElementById("btn-online").addEventListener("click", startOnlineMode);
+    document.getElementById("btn-undo").addEventListener("click", undoMove);
+
+    document.getElementById("btn-join").addEventListener("click", () => {
+      const code = document.getElementById("join-input").value.trim().toUpperCase();
+      if (code && socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "join", room: code }));
+      }
+    });
+
+    // Boshlang'ich yuklash
+    initBoard();
+  </script>
+</body>
+</html>
