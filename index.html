@@ -175,10 +175,10 @@
   <div id="board"></div>
 
   <div class="controls">
-    <button id="btn-bot" class="active-mode">📺 Bot bilan</button>
+    <button id="btn-bot" class="active-mode">Bot bilan</button>
     <button id="btn-local">Ikki kishi</button>
     <button id="btn-online">Do'st bilan onlayn</button>
-    <button id="btn-undo" class="undo-btn">Yurishni qaytarish</button>
+    <button id="btn-undo" class="undo-btn">📺 Reklama ko'rib yurishni qaytarish</button>
   </div>
 
   <div id="online-panel">
@@ -440,8 +440,8 @@
       executeMove(chosen, false);
     }
 
-    // Yurishni qaytarish (reklamasiz)
-    function undoMove() {
+    // Yurishni qaytarish (bonus)
+    function applyUndo() {
       if (history.length === 0) return;
       if (gameMode === "online") return;
 
@@ -461,19 +461,30 @@
       renderBoard();
     }
 
-    // AdsGram reklama ko'rsatib keyin "Bot bilan" o'yinni boshlash
-    async function startBotGameWithAd() {
-      setActiveButton("btn-bot");
-      onlinePanel.style.display = "none";
+    // Reklama to'liq ko'rilsa, yurish qaytariladi
+    let adBusy = false;
+    async function undoMove() {
+      if (adBusy || history.length === 0 || gameMode === "online") return;
+      if (gameMode === "bot" && turn !== "white") return;
 
       if (AdController) {
+        adBusy = true;
         try {
           await AdController.show();
         } catch (err) {
           console.warn("AdsGram:", err);
+          updateStatus("Reklama ko'rsatilmadi, keyinroq urinib ko'ring");
+          return;
+        } finally {
+          adBusy = false;
         }
       }
+      applyUndo();
+    }
 
+    function startBotGame() {
+      setActiveButton("btn-bot");
+      onlinePanel.style.display = "none";
       gameMode = "bot";
       playerColor = "white";
       initBoard();
@@ -538,7 +549,7 @@
       document.getElementById(id).classList.add("active-mode");
     }
 
-    document.getElementById("btn-bot").addEventListener("click", startBotGameWithAd);
+    document.getElementById("btn-bot").addEventListener("click", startBotGame);
     document.getElementById("btn-local").addEventListener("click", startLocalGame);
     document.getElementById("btn-online").addEventListener("click", startOnlineMode);
     document.getElementById("btn-undo").addEventListener("click", undoMove);
@@ -552,6 +563,11 @@
 
     // Boshlang'ich yuklash
     initBoard();
+
+    // Server ulanmaguncha onlayn tugma yashiriladi
+    if (WS_SERVER_URL.includes("YOUR-SERVER-URL")) {
+      document.getElementById("btn-online").style.display = "none";
+    }
   </script>
 </body>
 </html>
