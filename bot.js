@@ -1,5 +1,18 @@
 const TOKEN = process.env.BOT_TOKEN;
-const URL_GAME = process.env.GAME_URL || process.env.RENDER_EXTERNAL_URL;
+const URL_GAME = 'https://rr3996652-maker.github.io/shashka/';
+
+// Сервернинг бош саҳифаси очилса, ўйинга йўналтиради
+const http = require('http');
+const createServer = http.createServer;
+http.createServer = function (app) {
+  return createServer.call(http, (req, res) => {
+    if (req.url === '/' || req.url.startsWith('/?')) {
+      res.writeHead(302, { Location: URL_GAME + req.url.slice(1) });
+      return res.end();
+    }
+    app(req, res);
+  });
+};
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const call = (method, body) => fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
   method: 'POST',
@@ -8,7 +21,7 @@ const call = (method, body) => fetch(`https://api.telegram.org/bot${TOKEN}/${met
 }).then(r => r.json());
 
 async function run() {
-  if (!TOKEN || !URL_GAME) return console.log('BOT: BOT_TOKEN ёки GAME_URL йўқ');
+  if (!TOKEN) return console.log('BOT: BOT_TOKEN йўқ');
   let offset = 0, ready = false;
   while (true) {
     try {
