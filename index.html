@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Shashka</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+<style>
+body{margin:0;background:#17392f;color:#f3ecd9;font:16px system-ui,sans-serif;text-align:center;padding:12px}
+h1{font:700 26px Georgia,serif;margin:4px}
+#st{min-height:24px;margin:8px}
+#bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,440px);margin:auto;border:6px solid #7a4a24;border-radius:6px}
+.c{aspect-ratio:1;border:0;padding:0;background:#ead9b0;position:relative}
+.d{background:#8a5a32}.s{background:#c9a227}
+.t::after{content:"";position:absolute;inset:38%;border-radius:50%;background:#7fe0a0}
+.p{position:absolute;inset:11%;border-radius:50%;background:#f8f4e8;box-shadow:0 3px 0 #a89f88;color:#c9a227;font:22px/1.5 serif}
+.b{background:#22201e;box-shadow:0 3px 0 #000}
+button.m{font:inherit;padding:11px 14px;margin:8px 3px 0;border:0;border-radius:8px;background:#f3ecd9;color:#17392f}
+button:disabled{opacity:.4}
+</style></head><body>
+<h1>Shashka</h1><div id="st"></div><div id="bd"></div>
+<button class="m" id="bot">Bot bilan</button><button class="m" id="two">Ikki kishi</button><button class="m" id="net">Do‘st bilan onlayn</button><button class="m" id="inv" hidden>Havolani yuborish</button><button class="m" id="undo">📺 Yurishni qaytarish</button>
+<script>
+// AdsGram kabinetidan olingan ID'larni yozing
+const REWARD_ID='';        // Reward bloki, masalan '12345'
+const INTER_ID='';         // Interstitial bloki, masalan 'int-12345'
+
+// BotFather'dagi mini app havolasi
+const BOT_LINK='https://t.me/BOT_NOMI/APP_NOMI';
+let online=null;
+
+const D=[[-1,-1],[-1,1],[1,-1],[1,1]], $=id=>document.getElementById(id);
+const tg=window.Telegram&&Telegram.WebApp; if(tg){tg.ready();tg.expand()}
+let b,turn,vsBot=true,path=[],moves,prev,over,quiet,adBusy=false,game=0;
+const at=(r,c)=>r>=0&&r<8&&c>=0&&c<8?r*8+c:-1;
+
+function captures(b,p,king,side,dead){
+  const out=[],r=p>>3,c=p&7;
+  for(const[dr,dc]of D){
+    let i=1;
+    if(king)while(at(r+dr*i,c+dc*i)>=0&&!b[at(r+dr*i,c+dc*i)])i++;
+    const e=at(r+dr*i,c+dc*i);
+    if(e<0||b[e]*side>=0||dead.includes(e))continue;
+    const lands=[];
+    for(let j=i+1;;j++){const q=at(r+dr*j,c+dc*j);if(q<0||b[q])break;
+      const k=king||(q>>3)===(side>0?0:7);
+      lands.push({q,k,next:captures(b,q,k,side,[...dead,e])});if(!king)break}
+    const must=lands.some(l=>l.next.length);
+    for(const l of lands){
+      if(!l.next.length){if(!must)out.push({path:[l.q],cap:[e],king:l.k})}
+      else for(const n of l.next)out.push({path:[l.q,...n.path],cap:[e,...n.cap],king:n.king})
+    }
+  }
+  return out;
+}
+function legal(b,side){
+  const cap=[],plain=[];
+  for(let p=0;p<64;p++){
+    const v=b[p];if(v*side<=0)continue;
+    const king=Math.abs(v)===2,r=p>>3,c=p&7;
+    b[p]=0;
+    for(const m of captures(b,p,king,side,[]))cap.push({...m,from:p});
+    b[p]=v;
+    for(const[dr,dc]of D){
+      if(!king&&dr!==-side)continue;
+      for(let i=1;;i++){const q=at(r+dr*i,c+dc*i);if(q<0||b[q])break;
+        plain.push({from:p,path:[q],cap:[],king:king||(q>>3)===(side>0?0:7)});if(!king)break}
+    }
+  }
+  return cap.length?cap:plain;
+}
+function apply(b,m){
+  const n=b.slice(),s=Math.sign(n[m.from]);
+  n[m.from]=0;m.cap.forEach(x=>n[x]=0);n[m.path.at(-1)]=s*(m.king?2:1);return n;
+}
+const score=b=>b.reduce((s,v)=>s+(Math.abs(v)===2?3*Math.sign(v):v),0);
+function search(b,side,d,a,z){
+  const ms=legal(b,side);
+  if(!ms.length)return -1000-d;
+  if(!d)return score(b)*side;
+  for(const m of ms){a=Math.max(a,-search(apply(b,m),-side,d-1,-z,-a));if(a>=z)break}
+  return a;
+}
+function start(bot){
+  vsBot=bot;game++;online=null;
+  b=Array.from({length:64},(_,p)=>((p>>3)+(p&7))%2?(p<24?-1:p>39?1:0):0);
+  turn=1;path=[];prev=null;over=false;quiet=0;moves=legal(b,1);draw();
+}
+function make(m){
+  if(online){if(turn===online.side)send(online,online.n,m);online.n++}
+  quiet=!m.cap.length&&Math.abs(b[m.from])===2?quiet+1:0;
+  b=apply(b,m);turn=-turn;path=[];moves=legal(b,turn);
+  if(!moves.length||quiet>=30)over=true;
+  draw();
+  if(!over&&vsBot&&turn<0){const g=game;setTimeout(()=>{if(g!==game)return;
+    let best,top=-1e9;
+    for(const x of [...moves].sort(()=>Math.random()-.5)){const v=-search(apply(b,x),1,4,-1e9,-top);if(v>top){top=v;best=x}}
+    make(best)},400)}
+}
+function click(p){
+  if(over||adBusy||(vsBot&&turn<0))return;
+  if(online&&(!online.joined||turn!==online.side))return;
+  const n=path.length-1;
+  const fit=n<0?[]:moves.filter(m=>m.from===path[0]&&path.slice(1).every((x,i)=>m.path[i]===x)&&m.path[n]===p);
+  if(fit.length){
+    path.push(p);
+    const done=fit.find(m=>m.path.length===path.length-1);
+    if(done){if(vsBot)prev={b:b.slice(),quiet};return make(done)}
+  }else if(path.length<2)path=moves.some(m=>m.from===p)?[p]:[];
+  draw();
+}
+function draw(){
+  const n=path.length-1;
+  const targets=moves.filter(m=>m.from===path[0]&&path.slice(1).every((x,i)=>m.path[i]===x)).map(m=>m.path[n]);
+  const order=[...b.keys()];if(online&&online.side<0)order.reverse();
+  $('bd').replaceChildren(...order.map(p=>{
+    const v=b[p];
+    const e=document.createElement('button');
+    e.className='c'+(((p>>3)+(p&7))%2?' d':'')+(path.includes(p)?' s':'')+(targets.includes(p)?' t':'');
+    if(v){const s=document.createElement('span');s.className='p'+(v<0?' b':'');s.textContent=Math.abs(v)===2?'♛':'';e.append(s)}
+    e.onclick=()=>click(p);return e}));
+  $('st').textContent=over?(quiet>=30?'Durang':(turn>0?'Qoralar':'Oqlar')+' yutdi!'):(turn>0?'Oqlar':'Qoralar')+' yuradi'+(moves[0].cap.length?' — urish majburiy':'');
+  if(online){const me=online.side>0?'Siz oqlar':'Siz qoralar';
+    $('st').textContent=!online.joined?'Do‘stingiz kutilmoqda…':me+'. '+$('st').textContent}
+  $('inv').hidden=!online||online.joined;
+  $('undo').hidden=!vsBot;
+  $('undo').disabled=!prev||!REWARD_ID||adBusy||(turn<0&&!over);
+}
+async function showAd(id){
+  if(!id||!window.Adsgram)return false;
+  adBusy=true;
+  try{await window.Adsgram.init({blockId:id}).show();return true}
+  catch{return false}
+  finally{adBusy=false}
+}
+async function newGame(bot){
+  if(adBusy)return;
+  if(over)await showAd(INTER_ID); // reklama faqat o‘yinlar orasida
+  start(bot);
+}
+async function api(url,body){
+  const r=await fetch(url,body&&{method:'POST',body:JSON.stringify(body)});
+  if(!r.ok)throw r.status;return r.json();
+}
+async function send(o,n,m){
+  while(online===o){
+    try{return await api('/move',{id:o.id,key:o.key,n,m:{from:m.from,path:m.path}})}
+    catch(e){if(e===404||e===409)return;await new Promise(f=>setTimeout(f,1500))}
+  }
+}
+async function poll(o){
+  if(online!==o)return;
+  try{
+    const d=await api('/api?id='+o.id);
+    if(online!==o)return;
+    if(d.joined&&!o.joined){o.joined=true;draw()}
+    while(d.moves[o.n]&&turn!==o.side){
+      const x=d.moves[o.n],m=moves.find(m=>m.from===x.from&&String(m.path)===String(x.path));
+      if(!m)break;make(m);
+    }
+  }catch(e){if(e===404){$('st').textContent='O‘yin topilmadi. Yangisini boshlang.';return}}
+  if(!over)setTimeout(()=>poll(o),1500);
+}
+async function goOnline(room){
+  if(adBusy)return;
+  if(over)await showAd(INTER_ID);
+  try{
+    const d=await api(room?'/join':'/create',{id:room});
+    start(false);
+    online={id:d.id,key:d.key,side:room?-1:1,joined:!!room,n:0};
+    draw();poll(online);
+    if(!room)invite();
+  }catch(e){$('st').textContent=e===409?'Bu o‘yinda ikki kishi bor.':e===404?'O‘yin topilmadi.':'Aloqa yo‘q. Qayta urinib ko‘ring.'}
+}
+function invite(){
+  const link=BOT_LINK+'?startapp='+online.id;
+  const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Shashka o‘ynaymizmi?');
+  if(tg&&tg.initData)tg.openTelegramLink(url);else prompt('Havola:',location.origin+'/?room='+online.id);
+}
+$('net').onclick=()=>goOnline();
+$('inv').onclick=invite;
+$('bot').onclick=()=>newGame(true);
+$('two').onclick=()=>newGame(false);
+$('undo').onclick=async()=>{
+  const snap=prev;if(!snap||adBusy)return;
+  const g=game,ok=await showAd(REWARD_ID);
+  if(ok&&g===game){game++;b=snap.b;quiet=snap.quiet;turn=1;path=[];prev=null;over=false;moves=legal(b,1)}
+  draw();
+};
+start(true);
+const room=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||new URLSearchParams(location.search).get('room');
+if(room)goOnline(room);
+</script></body></html>
