@@ -178,7 +178,7 @@
     <button id="btn-bot" class="active-mode">Bot bilan</button>
     <button id="btn-local">Ikki kishi</button>
     <button id="btn-online">Do'st bilan onlayn</button>
-    <button id="btn-undo" class="undo-btn">📺 Reklama ko'rib yurishni qaytarish</button>
+    <button id="btn-undo" class="undo-btn">Yurishni qaytarish</button>
   </div>
 
   <div id="online-panel">
@@ -198,7 +198,7 @@
     }
 
     // 2. AdsGram sozlamalari ("YOUR_BLOCK_ID" o'rniga o'z Block ID raqamingizni yozing)
-    const ADSGRAM_BLOCK_ID = "YOUR_BLOCK_ID";
+    const ADSGRAM_BLOCK_ID = "YOUR_BLOCK_ID"; // Interstitial blok: "int-12345"
     const AdController = (window.Adsgram && ADSGRAM_BLOCK_ID !== "YOUR_BLOCK_ID")
       ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID })
       : null;
@@ -440,8 +440,8 @@
       executeMove(chosen, false);
     }
 
-    // Yurishni qaytarish (bonus)
-    function applyUndo() {
+    // Yurishni qaytarish (reklamasiz)
+    function undoMove() {
       if (history.length === 0) return;
       if (gameMode === "online") return;
 
@@ -461,44 +461,43 @@
       renderBoard();
     }
 
-    // Reklama to'liq ko'rilsa, yurish qaytariladi
+    // Yangi o'yin boshlanishida reklama (Interstitial).
+    // Reklama chiqmasa ham o'yin boshlanadi.
     let adBusy = false;
-    async function undoMove() {
-      if (adBusy || history.length === 0 || gameMode === "online") return;
-      if (gameMode === "bot" && turn !== "white") return;
-
-      if (AdController) {
-        adBusy = true;
-        try {
-          await AdController.show();
-        } catch (err) {
-          console.warn("AdsGram:", err);
-          updateStatus("Reklama ko'rsatilmadi, keyinroq urinib ko'ring");
-          return;
-        } finally {
-          adBusy = false;
-        }
+    async function showStartAd() {
+      if (!AdController) return;
+      adBusy = true;
+      try {
+        await AdController.show();
+      } catch (err) {
+        console.warn("AdsGram:", err);
+      } finally {
+        adBusy = false;
       }
-      applyUndo();
     }
 
-    function startBotGame() {
-      setActiveButton("btn-bot");
+    async function startGame(mode, buttonId) {
+      if (adBusy) return;
+      setActiveButton(buttonId);
       onlinePanel.style.display = "none";
-      gameMode = "bot";
+      await showStartAd();
+      gameMode = mode;
       playerColor = "white";
       initBoard();
     }
 
-    function startLocalGame() {
-      setActiveButton("btn-local");
-      onlinePanel.style.display = "none";
-      gameMode = "local";
-      initBoard();
+    function startBotGame() {
+      return startGame("bot", "btn-bot");
     }
 
-    function startOnlineMode() {
+    function startLocalGame() {
+      return startGame("local", "btn-local");
+    }
+
+    async function startOnlineMode() {
+      if (adBusy) return;
       setActiveButton("btn-online");
+      await showStartAd();
       onlinePanel.style.display = "block";
       gameMode = "online";
       initBoard();
@@ -563,11 +562,6 @@
 
     // Boshlang'ich yuklash
     initBoard();
-
-    // Server ulanmaguncha onlayn tugma yashiriladi
-    if (WS_SERVER_URL.includes("YOUR-SERVER-URL")) {
-      document.getElementById("btn-online").style.display = "none";
-    }
   </script>
 </body>
 </html>
