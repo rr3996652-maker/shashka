@@ -1,0 +1,26 @@
+SHASHKA MINI APP — REWARDED REKLAMA ("Yurishni qaytarish" / Undo) QO'LLANMASI
+=============================================================================
+
+O'zgartirilgan fayllar:
+- js/config.js   -> rewardBlockId va allowUndoWhenAdUnavailable sozlamalari qo'shildi
+- js/adsgram.js  -> Interstitial bilan birga Rewarded reklama qo'shildi
+- js/app.js      -> "Yurishni qaytarish" tugmasi Rewarded reklama ko'rilgach ishlaydi
+- index.html     -> "AD" belgisi va kesh yangilash (?v=2) qo'shildi
+- css/styles.css -> .ad-badge va .action-btn.loading dizayni qo'shildi
+
+Ishga tushirish uchun 3 qadam:
+1. https://partner.adsgram.ai/platforms/63562/ ga kiring (Shashka Online).
+2. "Create ad block" -> FORMAT: "Reward" (Interstitial emas!) tanlang.
+   Yangi blokning ID si FAQAT RAQAMLARDAN iborat bo'ladi ("int-" SIZ!), masalan: 68901.
+3. Shu papkadagi js/config.js faylini ochib:
+     rewardBlockId: "",
+   qatoriga o'sha raqamli ID ni yozing, masalan:
+     rewardBlockId: "68901",
+4. Barcha fayllarni GitHub'dagi rr3996652-maker/shashka reposiga yuklang (eskilari ustiga almashtiring).
+5. Telegram'da mini-appni ochib, yuqori o'ng menu -> "Reload page" bosing.
+
+Qo'shimcha sozlama (js/config.js):
+- allowUndoWhenAdUnavailable: false
+  -> Faqat reklama oxirigacha ko'rilganda yurish qaytadi (tavsiya etiladi).
+  -> Agar true qilsangiz, AdsGram'da reklama topilmasa (no fill) ham yurish qaytaveradi.
+- debug: false (haqiqiy reklama uchun false tursin; test uchun vaqtincha true qilishingiz mumkin).

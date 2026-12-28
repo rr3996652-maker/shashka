@@ -18,7 +18,7 @@
   <!-- AdsGram SDK (Interstitial / Reward) -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
 </head>
 <body>
   <div class="app-shell">
@@ -136,12 +136,13 @@
 
         <!-- Secondary Actions -->
         <div class="action-row">
-          <button class="action-btn" id="btnUndo" type="button">
+          <button class="action-btn" id="btnUndo" type="button" title="Reklama ko'rib yurishni qaytarish">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 14L4 9l5-5"></path>
               <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
             </svg>
             <span>Yurishni qaytarish</span>
+            <span class="ad-badge" aria-hidden="true">AD</span>
           </button>
 
           <button class="action-btn" id="btnRestart" type="button">
@@ -255,11 +256,11 @@
   </div>
 
   <!-- Scripts -->
-  <script src="js/config.js"></script>
+  <script src="js/config.js?v=2"></script>
   <script src="js/sound.js"></script>
-  <script src="js/adsgram.js"></script>
+  <script src="js/adsgram.js?v=2"></script>
   <script src="js/engine.js"></script>
   <script src="js/online.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
