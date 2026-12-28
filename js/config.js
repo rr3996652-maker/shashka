@@ -10,7 +10,7 @@
 window.APP_CONFIG = {
   adsgram: {
     // O'zingizning AdsGram Interstitial block ID ingizni shu yerga yozing:
-    blockId: "int-68598",
+    blockId: "int-68624",
     // Test rejim: true bo'lsa test reklama chiqadi.
     // Haqiqiy reklama va daromad uchun production'da FALSE qiling!
     debug: false,
