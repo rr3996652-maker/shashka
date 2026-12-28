@@ -605,15 +605,61 @@
     });
   });
 
-  // Undo
-  els.btnUndo.addEventListener("click", () => {
-    if (mode === "online" || history.length === 0 || botBusy) return;
-    Sound.tap();
-    haptic("light");
+  // Undo (with AdsGram Rewarded Ad)
+  let undoBusy = false;
+  function performUndo() {
     gameState = history.pop();
     selected = null;
     els.resultModal.classList.add("hidden");
     render();
+    showToast("Yurish qaytarildi", 1400);
+  }
+
+  els.btnUndo.addEventListener("click", async () => {
+    if (mode === "online" || history.length === 0 || botBusy || undoBusy) return;
+    Sound.tap();
+    haptic("light");
+
+    const adCfg = (window.APP_CONFIG && window.APP_CONFIG.adsgram) || {};
+    const allowFallback = Boolean(adCfg.allowUndoWhenAdUnavailable);
+
+    undoBusy = true;
+    els.btnUndo.classList.add("loading");
+    try {
+      const res = await Ads.showRewardedAd();
+      if (res && res.rewarded) {
+        performUndo();
+        return;
+      }
+
+      const reason = (res && res.reason) || "error";
+      if (reason === "skipped") {
+        showToast("Reklamani oxirigacha ko'ring", 2200);
+      } else if (reason === "busy") {
+        return;
+      } else if (allowFallback) {
+        performUndo();
+      } else if (reason === "missing_block_id") {
+        showToast("js/config.js ga Rewarded block ID yozing", 2800);
+      } else if (reason === "invalid_block_id") {
+        showToast("rewardBlockId faqat raqam bo'lishi kerak", 2800);
+      } else if (reason === "banner_not_found") {
+        showToast("Hozircha reklama topilmadi, birozdan keyin urining", 2400);
+      } else if (reason === "non_stop") {
+        showToast("Biroz kutib qayta urinib ko'ring", 2200);
+      } else if (reason === "too_long_session") {
+        showToast("Ilovani qayta ochib ko'ring", 2400);
+      } else if (reason === "not_telegram") {
+        showToast("Reklama faqat Telegram ichida ishlaydi", 2400);
+      } else if (reason === "sdk_missing") {
+        showToast("Reklama yuklanmadi (internetni tekshiring)", 2400);
+      } else {
+        showToast("Reklama chiqmadi, qayta urinib ko'ring", 2200);
+      }
+    } finally {
+      undoBusy = false;
+      els.btnUndo.classList.remove("loading");
+    }
   });
 
   // Restart
