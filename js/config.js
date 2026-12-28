@@ -22,7 +22,7 @@ window.APP_CONFIG = {
     cooldownSeconds: 0,
     // SDK yuklanmay qolganda (masalan oddiy brauzerda offline sinov paytida)
     // debug=true bo'lsa chiroyli test reklama oynasini ko'rsatish:
-    showFallbackInDebug: true,
+    showFallbackInDebug: false,
     fallbackCountdownSeconds: 3
   },
 
