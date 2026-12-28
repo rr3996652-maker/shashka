@@ -1,13 +1,12 @@
 {
-  "name": "shashka-multiplayer-server",
+  "name": "shashka-telegram-mini-app",
   "version": "1.0.0",
-  "description": "Telegram Mini App Shashka WebSocket server",
+  "description": "Uzbek Shashka Telegram Mini App with AdsGram monetization, smart Bot AI, 2-player local mode, and WebSocket online multiplayer.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
-    "express": "^4.19.2",
     "ws": "^8.18.0"
   }
 }

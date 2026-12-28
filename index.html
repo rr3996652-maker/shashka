@@ -2,566 +2,264 @@
 <html lang="uz">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shashka</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Shashka — Telegram O'yini</title>
+  <meta name="description" content="Shashka Telegram Mini App: Bot bilan, ikki kishi va do'st bilan onlayn o'ynang." />
+  <meta name="theme-color" content="#102b20" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23102b20'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23f1e8d6' stroke='%23e6b44a' stroke-width='4'/%3E%3Cpath d='M19 39l3-14 7 6 3-9 3 9 7-6 3 14z' fill='%23e6b44a'/%3E%3C/svg%3E" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
   <!-- Telegram Mini App SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- AdsGram SDK -->
+  <!-- AdsGram SDK (Interstitial / Reward) -->
   <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
 
-    body {
-      background-color: #163a28;
-      color: #f5f2eb;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      padding: 12px;
-    }
-
-    h1 {
-      font-family: Georgia, serif;
-      font-size: 28px;
-      margin-bottom: 4px;
-      letter-spacing: 0.5px;
-    }
-
-    #status {
-      font-size: 16px;
-      margin-bottom: 12px;
-      color: #e6dfd1;
-      min-height: 22px;
-    }
-
-    #board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: min(92vw, 400px);
-      height: min(92vw, 400px);
-      border: 6px solid #7c4722;
-      border-radius: 6px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      overflow: hidden;
-    }
-
-    .cell {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      cursor: pointer;
-    }
-
-    .cell.light {
-      background-color: #f0d9b5;
-    }
-
-    .cell.dark {
-      background-color: #b58863;
-    }
-
-    .cell.selected {
-      background-color: #6ea852 !important;
-    }
-
-    .cell.valid-move::after {
-      content: "";
-      width: 28%;
-      height: 28%;
-      background-color: rgba(34, 139, 34, 0.75);
-      border-radius: 50%;
-    }
-
-    .piece {
-      width: 76%;
-      height: 76%;
-      border-radius: 50%;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.12s ease;
-    }
-
-    .piece.white {
-      background: radial-gradient(circle at 35% 35%, #ffffff, #dcd6c8);
-      border: 2px solid #b8b0a0;
-    }
-
-    .piece.black {
-      background: radial-gradient(circle at 35% 35%, #3a3a3a, #141414);
-      border: 2px solid #000000;
-    }
-
-    .piece.king::after {
-      content: "♛";
-      font-size: 18px;
-      color: #d4af37;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 14px;
-      max-width: 420px;
-    }
-
-    button {
-      background-color: #f3efe6;
-      color: #1f2922;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-      transition: opacity 0.15s, transform 0.1s;
-    }
-
-    button:active {
-      transform: scale(0.97);
-    }
-
-    button.active-mode {
-      background-color: #d4af37;
-      color: #14261c;
-    }
-
-    button.undo-btn {
-      background-color: #4f6d5d;
-      color: #f5f2eb;
-    }
-
-    #online-panel {
-      display: none;
-      margin-top: 10px;
-      background: rgba(0, 0, 0, 0.25);
-      padding: 10px 12px;
-      border-radius: 8px;
-      text-align: center;
-      width: min(92vw, 400px);
-      font-size: 13px;
-    }
-
-    #online-panel input {
-      padding: 6px 8px;
-      border-radius: 6px;
-      border: none;
-      width: 120px;
-      text-transform: uppercase;
-      font-weight: bold;
-      margin-right: 6px;
-    }
-  </style>
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <h1>Shashka</h1>
-  <div id="status">Oqlar yuradi</div>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <h1 class="brand-title">Shashka</h1>
+        <div class="turn-pill" id="turnIndicator" aria-live="polite">
+          <span class="turn-dot white" id="turnDot"></span>
+          <span id="turnText">Oqlar yuradi</span>
+        </div>
+      </div>
 
-  <div id="board"></div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnSound" type="button" aria-label="Tovushni yoqish/o'chirish" title="Tovush">
+          <svg id="iconSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-  <div class="controls">
-    <button id="btn-bot" class="active-mode">Bot bilan</button>
-    <button id="btn-local">Ikki kishi</button>
-    <button id="btn-online">Do'st bilan onlayn</button>
-    <button id="btn-undo" class="undo-btn">Yurishni qaytarish</button>
+    <!-- Main Game Area -->
+    <main class="game-main">
+      <!-- Top Player Bar (Opponent / Black by default) -->
+      <section class="player-bar" id="topPlayerBar" aria-label="Raqib holati">
+        <div class="player-info">
+          <span class="piece-badge black" id="topBadge"></span>
+          <div class="player-meta">
+            <span class="player-name" id="topPlayerName">Bot (O'rta)</span>
+            <span class="player-sub" id="topPlayerSub">Qoralar</span>
+          </div>
+        </div>
+        <div class="player-stats">
+          <span class="stat-chip" id="topCount" title="Qolgan donalar">12</span>
+          <span class="stat-captured" id="topCaptured" title="Urib olingan">+0</span>
+        </div>
+      </section>
+
+      <!-- Wooden Framed Board -->
+      <div class="board-frame">
+        <div class="board-inlay">
+          <div class="board" id="board" role="grid" aria-label="Shashka taxtasi"></div>
+        </div>
+        <!-- Status Banner Overlay (Online Waiting / Mandatory Capture Hint) -->
+        <div class="board-toast hidden" id="boardToast" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Bottom Player Bar (You / White by default) -->
+      <section class="player-bar active" id="bottomPlayerBar" aria-label="O'yinchi holati">
+        <div class="player-info">
+          <span class="piece-badge white" id="bottomBadge"></span>
+          <div class="player-meta">
+            <span class="player-name" id="bottomPlayerName">Siz</span>
+            <span class="player-sub" id="bottomPlayerSub">Oqlar</span>
+          </div>
+        </div>
+        <div class="player-stats">
+          <span class="stat-chip" id="bottomCount" title="Qolgan donalar">12</span>
+          <span class="stat-captured" id="bottomCaptured" title="Urib olingan">+0</span>
+        </div>
+      </section>
+
+      <!-- Primary 3 Mode Buttons (each triggers AdsGram Interstitial Ad) -->
+      <section class="controls-panel" aria-label="O'yin rejimlari">
+        <div class="mode-grid" role="group" aria-label="O'yin rejimini tanlang">
+          <button class="mode-btn active" id="btnModeBot" type="button" data-mode="bot">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="8" width="18" height="12" rx="3"></rect>
+              <path d="M12 2v6"></path>
+              <circle cx="9" cy="14" r="1.2" fill="currentColor"></circle>
+              <circle cx="15" cy="14" r="1.2" fill="currentColor"></circle>
+            </svg>
+            <span class="mode-label">Bot bilan</span>
+          </button>
+
+          <button class="mode-btn" id="btnModeLocal" type="button" data-mode="local">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span class="mode-label">Ikki kishi</span>
+          </button>
+
+          <button class="mode-btn" id="btnModeOnline" type="button" data-mode="online">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path d="M3.6 9h16.8"></path>
+              <path d="M3.6 15h16.8"></path>
+              <path d="M12 3a15 15 0 0 1 0 18"></path>
+              <path d="M12 3a15 15 0 0 0 0 18"></path>
+            </svg>
+            <span class="mode-label">Do'st bilan onlayn</span>
+          </button>
+        </div>
+
+        <!-- Bot Difficulty Row (only visible in Bot mode) -->
+        <div class="difficulty-row" id="difficultyRow">
+          <span class="diff-caption">Bot darajasi:</span>
+          <div class="diff-pills" role="group" aria-label="Bot qiyinligi">
+            <button class="diff-pill" type="button" data-diff="easy">Oson</button>
+            <button class="diff-pill active" type="button" data-diff="medium">O'rta</button>
+            <button class="diff-pill" type="button" data-diff="hard">Qiyin</button>
+          </div>
+        </div>
+
+        <!-- Secondary Actions -->
+        <div class="action-row">
+          <button class="action-btn" id="btnUndo" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 14L4 9l5-5"></path>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+            </svg>
+            <span>Yurishni qaytarish</span>
+          </button>
+
+          <button class="action-btn" id="btnRestart" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Qayta boshlash</span>
+          </button>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <div id="online-panel">
-    <div id="room-info" style="margin-bottom: 8px;">Xona kodi: <strong id="room-code">---</strong></div>
-    <div>
-      <input type="text" id="join-input" placeholder="Xona kodi" maxlength="6" />
-      <button id="btn-join" style="padding: 6px 10px; font-size: 13px;">Kirish</button>
+  <!-- Online Multiplayer Modal -->
+  <div class="modal-backdrop hidden" id="onlineModal" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="onlineModalTitle">Do'st bilan onlayn</h2>
+        <button class="modal-close" id="btnCloseOnline" type="button" aria-label="Yopish">&times;</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button class="tab-btn active" id="tabCreate" type="button" role="tab" aria-selected="true">Xona yaratish</button>
+        <button class="tab-btn" id="tabJoin" type="button" role="tab" aria-selected="false">Xonaga qo'shilish</button>
+      </div>
+
+      <div class="tab-pane" id="paneCreate">
+        <p class="modal-note">Xona kodi yarating va do'stingizga Telegram orqali yuboring:</p>
+        <div class="room-code-box hidden" id="createdCodeBox">
+          <span class="room-code-label">Xona kodi</span>
+          <div class="room-code-value" id="createdCodeText">------</div>
+          <div class="room-code-actions">
+            <button class="sub-btn" id="btnCopyCode" type="button">Nusxa olish</button>
+            <button class="sub-btn gold" id="btnShareInvite" type="button">Telegram'da yuborish</button>
+          </div>
+          <div class="waiting-line">
+            <span class="spinner-dot"></span>
+            <span id="onlineWaitText">Do'stingiz kutilmoqda...</span>
+          </div>
+        </div>
+        <button class="primary-modal-btn" id="btnCreateRoom" type="button">Yangi xona yaratish</button>
+      </div>
+
+      <div class="tab-pane hidden" id="paneJoin">
+        <p class="modal-note">Do'stingiz yuborgan 6 belgili xona kodini kiriting:</p>
+        <input class="code-input" id="joinCodeInput" type="text" maxlength="6" placeholder="MASALAN: A7K2P9" autocomplete="off" autocapitalize="characters" />
+        <button class="primary-modal-btn" id="btnJoinRoom" type="button">Xonaga kirish</button>
+      </div>
+
+      <div class="online-status-bar" id="onlineStatusBar">
+        <span class="status-dot offline" id="onlineStatusDot"></span>
+        <span id="onlineStatusText">Serverga ulanish tayyor</span>
+      </div>
     </div>
   </div>
 
-  <script>
-    // 1. Telegram WebApp sozlamalari
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-    }
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal-card result-card">
+      <div class="result-crown" id="resultIcon">
+        <svg viewBox="0 0 64 64" fill="none">
+          <path d="M8 46L14 18L26 30L32 14L38 30L50 18L56 46H8Z" fill="url(#goldGrad)" stroke="#7a4e0c" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="10" y="48" width="44" height="7" rx="3.5" fill="url(#goldGrad)" stroke="#7a4e0c" stroke-width="2"/>
+          <defs>
+            <linearGradient id="goldGrad" x1="8" y1="14" x2="56" y2="55" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ffe89e"/>
+              <stop offset="50%" stop-color="#eab33c"/>
+              <stop offset="100%" stop-color="#b87810"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h2 id="resultTitle">Oqlar g'alaba qozondi!</h2>
+      <p class="modal-note" id="resultSubtitle">Raqibda dona qolmadi</p>
+      <div class="result-stats">
+        <div class="r-stat">
+          <span class="r-num" id="statMoves">0</span>
+          <span class="r-lbl">Yurishlar</span>
+        </div>
+        <div class="r-stat">
+          <span class="r-num" id="statWhiteLeft">0</span>
+          <span class="r-lbl">Oqlar</span>
+        </div>
+        <div class="r-stat">
+          <span class="r-num" id="statBlackLeft">0</span>
+          <span class="r-lbl">Qoralar</span>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button class="primary-modal-btn" id="btnRematch" type="button">Yana o'ynash</button>
+        <button class="sub-btn" id="btnShareResult" type="button">Natijani ulashish</button>
+      </div>
+    </div>
+  </div>
 
-    // 2. AdsGram sozlamalari ("YOUR_BLOCK_ID" o'rniga o'z Block ID raqamingizni yozing)
-    const ADSGRAM_BLOCK_ID = "int-68332"; // Interstitial blok: "int-12345"
-    const AdController = (window.Adsgram && ADSGRAM_BLOCK_ID !== "YOUR_BLOCK_ID")
-      ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID })
-      : null;
+  <!-- AdsGram Debug Fallback Modal (ONLY shown if debug=true & SDK unreachable offline) -->
+  <div class="ad-overlay hidden" id="adFallbackOverlay" role="dialog" aria-modal="true" aria-label="Test reklama">
+    <div class="ad-frame">
+      <div class="ad-top-bar">
+        <span class="ad-tag">ADSGRAM · TEST REKLAMA</span>
+        <button class="ad-skip-btn" id="btnAdSkip" type="button" disabled>Yopish (3s)</button>
+      </div>
+      <div class="ad-body">
+        <div class="ad-emblem">Ad</div>
+        <h3>AdsGram Interstitial Reklama</h3>
+        <p id="adModeLabel">Tanlangan rejim ochilishidan oldin shu yerda haqiqiy AdsGram reklamasi ko'rinadi.</p>
+        <p class="ad-hint">Production'da <code>js/config.js</code> ichiga o'z <code>int-...</code> block ID ingizni yozing va <code>debug: false</code> qiling.</p>
+      </div>
+    </div>
+  </div>
 
-    // 3. Onlayn multiplayer server manzili (Render/Railway deploy qilingach shu yerga yozing)
-    const WS_SERVER_URL = "wss://shashka-xes5.onrender.com";
-
-    // O'yin holati
-    let board = [];
-    let turn = "white"; // "white" | "black"
-    let selected = null;
-    let validMoves = [];
-    let history = [];
-    let gameMode = "bot"; // "bot" | "local" | "online"
-    let playerColor = "white";
-    let socket = null;
-    let currentRoom = null;
-
-    const boardEl = document.getElementById("board");
-    const statusEl = document.getElementById("status");
-    const onlinePanel = document.getElementById("online-panel");
-
-    function initBoard() {
-      board = Array.from({ length: 8 }, () => Array(8).fill(null));
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if ((r + c) % 2 === 1) {
-            if (r < 3) board[r][c] = { color: "black", king: false };
-            else if (r > 4) board[r][c] = { color: "white", king: false };
-          }
-        }
-      }
-      turn = "white";
-      selected = null;
-      validMoves = [];
-      history = [];
-      updateStatus();
-      renderBoard();
-    }
-
-    function updateStatus(customText) {
-      if (customText) {
-        statusEl.textContent = customText;
-        return;
-      }
-      statusEl.textContent = turn === "white" ? "Oqlar yuradi" : "Qoralar yuradi";
-    }
-
-    function cloneBoard(b) {
-      return b.map(row => row.map(cell => (cell ? { ...cell } : null)));
-    }
-
-    function getPieceMoves(b, r, c) {
-      const piece = b[r][c];
-      if (!piece) return [];
-      const captures = [];
-      const normals = [];
-      const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
-
-      for (const [dr, dc] of dirs) {
-        if (!piece.king) {
-          // Oddiy yurish faqat oldinga
-          const forwardDir = piece.color === "white" ? -1 : 1;
-          const nr = r + dr;
-          const nc = c + dc;
-          if (dr === forwardDir && inBounds(nr, nc) && !b[nr][nc]) {
-            normals.push({ from: [r, c], to: [nr, nc], captured: null });
-          }
-          // Urish barcha 4 tomonga
-          const jr = r + dr * 2;
-          const jc = c + dc * 2;
-          if (
-            inBounds(jr, jc) &&
-            b[nr]?.[nc] &&
-            b[nr][nc].color !== piece.color &&
-            !b[jr][jc]
-          ) {
-            captures.push({ from: [r, c], to: [jr, jc], captured: [nr, nc] });
-          }
-        } else {
-          // Damka yurishi va urishi
-          let step = 1;
-          let enemy = null;
-          while (true) {
-            const nr = r + dr * step;
-            const nc = c + dc * step;
-            if (!inBounds(nr, nc)) break;
-            const target = b[nr][nc];
-            if (!target) {
-              if (!enemy) {
-                normals.push({ from: [r, c], to: [nr, nc], captured: null });
-              } else {
-                captures.push({ from: [r, c], to: [nr, nc], captured: enemy });
-              }
-            } else if (target.color === piece.color) {
-              break;
-            } else {
-              if (enemy) break;
-              enemy = [nr, nc];
-            }
-            step++;
-          }
-        }
-      }
-      return captures.length > 0 ? captures : normals;
-    }
-
-    function getAllMovesForColor(b, color) {
-      let allCaptures = [];
-      let allNormals = [];
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if (b[r][c]?.color === color) {
-            const moves = getPieceMoves(b, r, c);
-            for (const m of moves) {
-              if (m.captured) allCaptures.push(m);
-              else allNormals.push(m);
-            }
-          }
-        }
-      }
-      return allCaptures.length > 0 ? allCaptures : allNormals;
-    }
-
-    function inBounds(r, c) {
-      return r >= 0 && r < 8 && c >= 0 && c < 8;
-    }
-
-    function renderBoard() {
-      boardEl.innerHTML = "";
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          const cell = document.createElement("div");
-          cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
-
-          if (selected && selected[0] === r && selected[1] === c) {
-            cell.classList.add("selected");
-          }
-
-          const moveOption = validMoves.find(m => m.to[0] === r && m.to[1] === c);
-          if (moveOption) {
-            cell.classList.add("valid-move");
-          }
-
-          const piece = board[r][c];
-          if (piece) {
-            const pEl = document.createElement("div");
-            pEl.className = `piece ${piece.color}` + (piece.king ? " king" : "");
-            cell.appendChild(pEl);
-          }
-
-          cell.addEventListener("click", () => onCellClick(r, c));
-          boardEl.appendChild(cell);
-        }
-      }
-    }
-
-    function onCellClick(r, c) {
-      if (gameMode === "bot" && turn !== "white") return;
-      if (gameMode === "online" && turn !== playerColor) return;
-
-      const move = validMoves.find(m => m.to[0] === r && m.to[1] === c);
-      if (move) {
-        executeMove(move, true);
-        return;
-      }
-
-      const piece = board[r][c];
-      if (piece && piece.color === turn) {
-        const allAllowed = getAllMovesForColor(board, turn);
-        const pieceAllowed = allAllowed.filter(m => m.from[0] === r && m.from[1] === c);
-        selected = [r, c];
-        validMoves = pieceAllowed;
-        renderBoard();
-      }
-    }
-
-    function executeMove(move, emitOnline = false) {
-      history.push({ board: cloneBoard(board), turn });
-
-      const [fr, fc] = move.from;
-      const [tr, tc] = move.to;
-      const piece = board[fr][fc];
-      board[tr][tc] = piece;
-      board[fr][fc] = null;
-
-      if (move.captured) {
-        const [cr, cc] = move.captured;
-        board[cr][cc] = null;
-      }
-
-      // Damkaga chiqish
-      if (piece.color === "white" && tr === 0) piece.king = true;
-      if (piece.color === "black" && tr === 7) piece.king = true;
-
-      // Ketma-ket urish bormi?
-      if (move.captured) {
-        const nextCaptures = getPieceMoves(board, tr, tc).filter(m => m.captured);
-        if (nextCaptures.length > 0) {
-          selected = [tr, tc];
-          validMoves = nextCaptures;
-          renderBoard();
-          if (emitOnline && socket?.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ type: "move", room: currentRoom, move }));
-          }
-          if (gameMode === "bot" && turn === "black") {
-            setTimeout(() => executeMove(nextCaptures[0], false), 350);
-          }
-          return;
-        }
-      }
-
-      selected = null;
-      validMoves = [];
-      turn = turn === "white" ? "black" : "white";
-      renderBoard();
-
-      if (emitOnline && socket?.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: "move", room: currentRoom, move }));
-      }
-
-      const nextMoves = getAllMovesForColor(board, turn);
-      if (nextMoves.length === 0) {
-        updateStatus(turn === "white" ? "Qoralar g'alaba qozondi!" : "Oqlar g'alaba qozondi!");
-        return;
-      }
-
-      updateStatus();
-
-      if (gameMode === "bot" && turn === "black") {
-        setTimeout(makeBotMove, 400);
-      }
-    }
-
-    function makeBotMove() {
-      const moves = getAllMovesForColor(board, "black");
-      if (moves.length === 0) return;
-      const chosen = moves[Math.floor(Math.random() * moves.length)];
-      executeMove(chosen, false);
-    }
-
-    // Yurishni qaytarish (reklamasiz)
-    function undoMove() {
-      if (history.length === 0) return;
-      if (gameMode === "online") return;
-
-      if (gameMode === "bot" && history.length >= 2) {
-        history.pop();
-        const prev = history.pop();
-        board = prev.board;
-        turn = prev.turn;
-      } else {
-        const prev = history.pop();
-        board = prev.board;
-        turn = prev.turn;
-      }
-      selected = null;
-      validMoves = [];
-      updateStatus();
-      renderBoard();
-    }
-
-    // Yangi o'yin boshlanishida reklama (Interstitial).
-    // Reklama chiqmasa ham o'yin boshlanadi.
-    let adBusy = false;
-    async function showStartAd() {
-      if (!AdController) return;
-      adBusy = true;
-      try {
-        await AdController.show();
-      } catch (err) {
-        console.warn("AdsGram:", err);
-      } finally {
-        adBusy = false;
-      }
-    }
-
-    async function startGame(mode, buttonId) {
-      if (adBusy) return;
-      setActiveButton(buttonId);
-      onlinePanel.style.display = "none";
-      await showStartAd();
-      gameMode = mode;
-      playerColor = "white";
-      initBoard();
-    }
-
-    function startBotGame() {
-      return startGame("bot", "btn-bot");
-    }
-
-    function startLocalGame() {
-      return startGame("local", "btn-local");
-    }
-
-    async function startOnlineMode() {
-      if (adBusy) return;
-      setActiveButton("btn-online");
-      await showStartAd();
-      onlinePanel.style.display = "block";
-      gameMode = "online";
-      initBoard();
-      connectOnlineServer();
-    }
-
-    function connectOnlineServer() {
-      if (WS_SERVER_URL.includes("YOUR-SERVER-URL")) {
-        updateStatus("Server manzili ulanmagan (server.js)");
-        return;
-      }
-      if (socket) socket.close();
-      socket = new WebSocket(WS_SERVER_URL);
-
-      socket.onopen = () => {
-        socket.send(JSON.stringify({ type: "create" }));
-      };
-
-      socket.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        if (data.type === "created") {
-          currentRoom = data.room;
-          playerColor = "white";
-          document.getElementById("room-code").textContent = currentRoom;
-          updateStatus("Do'stingiz kutilmoqda...");
-        } else if (data.type === "joined") {
-          currentRoom = data.room;
-          playerColor = data.color;
-          document.getElementById("room-code").textContent = currentRoom;
-          initBoard();
-          updateStatus(playerColor === "white" ? "Siz Oqsiz — yuring" : "Siz Qorasiz — kuting");
-        } else if (data.type === "move") {
-          executeMove(data.move, false);
-        }
-      };
-
-      socket.onerror = () => {
-        updateStatus("Onlayn serverga ulanib bo'lmadi");
-      };
-    }
-
-    function setActiveButton(id) {
-      document.querySelectorAll(".controls button").forEach(btn => {
-        if (!btn.classList.contains("undo-btn")) {
-          btn.classList.remove("active-mode");
-        }
-      });
-      document.getElementById(id).classList.add("active-mode");
-    }
-
-    document.getElementById("btn-bot").addEventListener("click", startBotGame);
-    document.getElementById("btn-local").addEventListener("click", startLocalGame);
-    document.getElementById("btn-online").addEventListener("click", startOnlineMode);
-    document.getElementById("btn-undo").addEventListener("click", undoMove);
-
-    document.getElementById("btn-join").addEventListener("click", () => {
-      const code = document.getElementById("join-input").value.trim().toUpperCase();
-      if (code && socket?.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ type: "join", room: code }));
-      }
-    });
-
-    // Boshlang'ich yuklash
-    initBoard();
-  </script>
+  <!-- Scripts -->
+  <script src="js/config.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/adsgram.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/online.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

@@ -1,13 +1,60 @@
-# Shashka Telegram Mini App
+# Shashka — Telegram Mini App (AdsGram bilan)
 
-## 1. AdsGram reklamasini ulash (`index.html`)
-- `index.html` faylini oching va 178-qatordagi `YOUR_BLOCK_ID` o'rniga AdsGram kabinetingizdan olingan **Block ID** raqamini yozing:
-  ```js
-  const ADSGRAM_BLOCK_ID = "12345";
-  ```
-- Reklama faqat **Bot bilan** tugmasi bosilganda ko'rsatiladi. **Yurishni qaytarish** tugmasi reklamasiz ishlaydi.
-- Yangilangan `index.html` faylini GitHub'dagi `rr3996652-maker/shashka` repositoriyasiga yuklang.
+Чиройли дизайнга эга, тўлиқ ишлайдиган **Рус шашкаси** Telegram Mini App ўйини:
+- **Bot bilan** — 3 хил даражали ақлли AI бот (`Oson`, `O'rta`, `Qiyin`)
+- **Ikki kishi** — битта телефонда икки киши ўйнаш
+- **Do'st bilan onlayn** — реал вақтда (WebSocket) хона коди ва Telegram ҳаволаси орқали дўст билан ўйнаш
+- **AdsGram интеграцияси** — юқоридаги 3 та тугмадан исталганини босганда **Interstitial** реклама чиқади, реклама тугагач ёки ёпилгач ўйин очилади.
+- **Олдинги расмдаги хатолар тузатилган:**
+  - 8-қатoр чўзилиб кетиб, доналар овал бўлиб қолмайди (қатъий `1:1` квадрат катак + SVG тож).
+  - Доналар тўғри **тўқ (жигарранг)** катакларда жойлашган.
 
-## 2. Onlayn o'yin serverini ishga tushirish (`server.js`)
-- `server.js` va `package.json` fayllarini alohida GitHub repositoriyaga yuklab, **Render.com** yoki **Railway.app** orqali bepul Web Service qilib deploy qiling.
-- Olingan `wss://...` manzilini `index.html` ichidagi `WS_SERVER_URL` o'zgaruvchisiga yozing.
+---
+
+## 1. Файллар тузилиши
+- `index.html` — асосий саҳифа (Telegram WebApp SDK ва AdsGram SDK уланган)
+- `css/styles.css` — зумрад-ёғоч дизайн, 3D доналар, модаллар ва мобил мослашув
+- `js/config.js` — **AdsGram `blockId`**, бот username ва сервер манзили созламалари
+- `js/adsgram.js` — AdsGram Interstitial интеграцияси (ва тест режим учун хавфсиз fallback)
+- `js/engine.js` — Рус шашкаси қоидалари (мажбурий уриш, занжирли уриш, узоққа юрадиган дамка) ва AI бот
+- `js/online.js` — онлайн хона мижози (WebSocket)
+- `js/sound.js` — Web Audio орқали ёғоч шашка товушлари
+- `js/app.js` — асосий ўйин бошқаруви
+- `server.js` — онлайн хоналар ва статик файллар учун Node.js WebSocket сервер
+
+---
+
+## 2. AdsGram га улаш қадамлари
+1. [https://partner.adsgram.ai](https://partner.adsgram.ai) сайтида рўйхатдан ўтинг.
+2. Платформа қўшиб, Telegram ботингиз / Mini App ҳаволасини киритинг.
+3. **Interstitial** турдаги реклама блок яратинг (унинг ID си `int-12345` кўринишида бўлади).
+4. `js/config.js` файлини очинг ва қуйидагини ўзгартиринг:
+   ```js
+   adsgram: {
+     blockId: "int-12345", // ўз ID ингиз
+     debug: false          // ҳақиқий реклама ва даромад учун false
+   }
+   ```
+5. `telegram.botUsername` га бот номини (`@` белгисиз) ва `appShortName` га Mini App қисқа номини ёзинг (дўстга таклиф юбориш учун).
+
+> Эслатма: `debug: true` турганда локал синовда тест реклама кўрсатилади. Ҳақиқий реклама фақат модерациядан ўтгач ва `debug: false` қилинганда ишлайди.
+
+---
+
+## 3. Telegram ботга улаш (`@BotFather`)
+1. `@BotFather` да `/newbot` орқали бот яратинг (ёки мавжуд ботни танланг).
+2. `/newapp` орқали Mini App яратинг ва HTTPS сайт манзилингизни киритинг.
+3. Истасангиз `/setmenubutton` билан бот меню тугмасига уланг.
+
+---
+
+## 4. Ишга тушириш (онлайн сервер билан)
+```bash
+npm install
+npm start
+```
+Браузерда: `http://localhost:3000`
+
+### Хостинга қўйиш
+- **Render / Railway / VPS:** бутун папкани юкланг, start command сифатида `npm start` беринг. Ҳам сайт, ҳам онлайн WebSocket сервер битта HTTPS доменда автоматик ишлайди!
+- Агар фақат статик хостинг (Netlify / Vercel / GitHub Pages) ишлатсангиз, `Bot bilan` ва `Ikki kishi` режимлари дарҳол ишлайди; онлайн режим учун эса `server.js` ни Render/Railway га қўйиб, унинг `wss://...` манзилини `js/config.js` даги `online.wsUrl` га ёзасиз.
