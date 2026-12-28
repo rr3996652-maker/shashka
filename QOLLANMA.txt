@@ -8,16 +8,14 @@ O'zgartirilgan fayllar:
 - index.html     -> "AD" belgisi va kesh yangilash (?v=2) qo'shildi
 - css/styles.css -> .ad-badge va .action-btn.loading dizayni qo'shildi
 
-Ishga tushirish uchun 3 qadam:
-1. https://partner.adsgram.ai/platforms/63562/ ga kiring (Shashka Online).
-2. "Create ad block" -> FORMAT: "Reward" (Interstitial emas!) tanlang.
-   Yangi blokning ID si FAQAT RAQAMLARDAN iborat bo'ladi ("int-" SIZ!), masalan: 68901.
-3. Shu papkadagi js/config.js faylini ochib:
-     rewardBlockId: "",
-   qatoriga o'sha raqamli ID ni yozing, masalan:
-     rewardBlockId: "68901",
-4. Barcha fayllarni GitHub'dagi rr3996652-maker/shashka reposiga yuklang (eskilari ustiga almashtiring).
-5. Telegram'da mini-appni ochib, yuqori o'ng menu -> "Reload page" bosing.
+Ishga tushirish uchun 4 qadam:
+1. js/config.js faylida ikkala ID ham ALLAQACHON yozilgan:
+     blockId: "int-68624",    // Interstitial (rejim tugmalari)
+     rewardBlockId: "68654",  // Rewarded ("Undo Reward" - Yurishni qaytarish)
+2. AdsGram'da (https://partner.adsgram.ai/platforms/63562/) "Undo Reward" (68654)
+   blokining statusi "Active" ekanini tekshiring (agar "Stopped" bo'lsa, uni ishga tushiring / Start bosing).
+3. Barcha fayllarni GitHub'dagi rr3996652-maker/shashka reposiga yuklang (eskilari ustiga almashtiring).
+4. Telegram'da mini-appni ochib, yuqori o'ng menu -> "Reload page" bosing.
 
 Qo'shimcha sozlama (js/config.js):
 - allowUndoWhenAdUnavailable: false

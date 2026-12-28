@@ -14,8 +14,8 @@ window.APP_CONFIG = {
     // O'zingizning AdsGram Interstitial block ID ingiz (rejim tugmalari uchun):
     blockId: "int-68624",
     // O'zingizning AdsGram Rewarded block ID ingiz ("Yurishni qaytarish" tugmasi uchun):
-    // DIQQAT: Reward blok ID si faqat raqamlar bo'ladi ("int-" SIZ!), masalan: "68901"
-    rewardBlockId: "",
+    // DIQQAT: Reward blok ID si faqat raqamlar bo'ladi ("int-" SIZ!)
+    rewardBlockId: "68654",
     // Test rejim: true bo'lsa test reklama chiqadi.
     // Haqiqiy reklama va daromad uchun production'da FALSE qiling!
     debug: false,
