@@ -1,24 +1,47 @@
-SHASHKA MINI APP — REWARDED REKLAMA ("Yurishni qaytarish" / Undo) QO'LLANMASI
-=============================================================================
+SHASHKA MINI APP — TO'LIQ TUZATILGAN VERSIYA (QO'LLANMA)
+=========================================================
 
-O'zgartirilgan fayllar:
-- js/config.js   -> rewardBlockId va allowUndoWhenAdUnavailable sozlamalari qo'shildi
-- js/adsgram.js  -> Interstitial bilan birga Rewarded reklama qo'shildi
-- js/app.js      -> "Yurishni qaytarish" tugmasi Rewarded reklama ko'rilgach ishlaydi
-- index.html     -> "AD" belgisi va kesh yangilash (?v=2) qo'shildi
-- css/styles.css -> .ad-badge va .action-btn.loading dizayni qo'shildi
+BU ZIP'DA NIMALAR TUZATILDI?
+1. Eski ko'k "ADSGRAM · TEST REKLAMA" oynasi index.html dan BUTUNLAY olib tashlandi.
+2. js/config.js ichida ikkala HAQIQIY AdsGram ID tayyor:
+   - Interstitial (rejim tugmalari): blockId: "int-68624"
+   - Rewarded ("Yurishni qaytarish"): rewardBlockId: "68654"
+   - debug: false (haqiqiy reklama rejimi)
+3. Oddiy Chrome brauzerda "Unable to retrieve launch parameters..." xato chiqmasligi uchun
+   Telegram muhiti tekshiruvi qo'shildi.
+4. Barcha CSS va JS fayllarga keshni yangilovchi ?v=3 qo'shildi.
 
-Ishga tushirish uchun 4 qadam:
-1. js/config.js faylida ikkala ID ham ALLAQACHON yozilgan:
-     blockId: "int-68624",    // Interstitial (rejim tugmalari)
-     rewardBlockId: "68654",  // Rewarded ("Undo Reward" - Yurishni qaytarish)
-2. AdsGram'da (https://partner.adsgram.ai/platforms/63562/) "Undo Reward" (68654)
-   blokining statusi "Active" ekanini tekshiring (agar "Stopped" bo'lsa, uni ishga tushiring / Start bosing).
-3. Barcha fayllarni GitHub'dagi rr3996652-maker/shashka reposiga yuklang (eskilari ustiga almashtiring).
-4. Telegram'da mini-appni ochib, yuqori o'ng menu -> "Reload page" bosing.
+---------------------------------------------------------
+GITHUB'GA BIRMA-BIR YUKLASH TARTIBI (rr3996652-maker/shashka)
+---------------------------------------------------------
+MUHIM: js/ va css/ fayllarini asosiy (tashqi) papkaga TASHLAMANG!
+Har bir papkaning ICHIGA kirib yuklang:
 
-Qo'shimcha sozlama (js/config.js):
-- allowUndoWhenAdUnavailable: false
-  -> Faqat reklama oxirigacha ko'rilganda yurish qaytadi (tavsiya etiladi).
-  -> Agar true qilsangiz, AdsGram'da reklama topilmasa (no fill) ham yurish qaytaveradi.
-- debug: false (haqiqiy reklama uchun false tursin; test uchun vaqtincha true qilishingiz mumkin).
+1-QADAM: Asosiy (tashqi) papka -> rr3996652-maker/shashka
+   - index.html ni yuklang (Commit changes).
+   - (Tartib uchun) Tashqariga adashib tushgan ortiqcha config.js, adsgram.js,
+     app.js, styles.css fayllari bo'lsa, o'chirib tashlang.
+
+2-QADAM: GitHub'da "css" papkasini OCHING -> Add file -> Upload files
+   - Faqat shu 1 ta faylni yuklang:
+     css/styles.css
+   - Commit changes.
+
+3-QADAM: GitHub'da "js" papkasini OCHING -> Add file -> Upload files
+   - Shu fayllarni yuklang (js/ papkasining ICHIGA):
+     js/config.js
+     js/adsgram.js
+     js/app.js
+     js/engine.js
+     js/online.js
+     js/sound.js
+   - Commit changes.
+
+4-QADAM: AdsGram'ni tekshiring (https://partner.adsgram.ai/platforms/63562/)
+   - int-68624 ("Interstitial") -> Active bo'lsin.
+   - 68654 ("Undo Reward", Reward) -> Active bo'lsin (Stopped bo'lsa ishga tushiring).
+
+5-QADAM: Telegram ichida oching
+   - https://t.me/mening_shashka_bot/app havolasidan oching.
+   - Telegram Desktop'da o'ng tugma -> Reload (yoki telefonda menu -> Reload page).
+   - MUHIM: Oddiy Chrome'da github.io havolasini ochmang — reklama faqat Telegram ichida ishlaydi.
