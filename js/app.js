@@ -681,9 +681,24 @@
     haptic("select");
   });
 
-  // Result modal actions
-  els.btnRematch.addEventListener("click", () => {
+  // Result modal actions (Yana o'ynash -> AdsGram Interstitial reklama)
+  let rematchBusy = false;
+  els.btnRematch.addEventListener("click", async () => {
+    if (rematchBusy) return;
     Sound.tap();
+    haptic("light");
+
+    rematchBusy = true;
+    els.btnRematch.disabled = true;
+    els.btnRematch.style.opacity = "0.7";
+    try {
+      await Ads.showModeAd("Yana o'ynash");
+    } finally {
+      rematchBusy = false;
+      els.btnRematch.disabled = false;
+      els.btnRematch.style.opacity = "";
+    }
+
     if (mode === "online" && onlineActive) {
       Online.sendRestart();
       els.resultModal.classList.add("hidden");
